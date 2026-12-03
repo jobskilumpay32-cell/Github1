@@ -4,14 +4,12 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.runtime.*
 import com.example.activty1.ui.theme.Activty1Theme
+import com.example.studentrecords.StudentViewModel
+import com.example.studentrecords.ui.AddStudentScreen
+import com.example.studentrecords.ui.EditStudentScreen
+import com.example.studentrecords.ui.StudentListScreen
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -19,29 +17,42 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             Activty1Theme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = "Android",
-                        modifier = Modifier.padding(innerPadding)
-                    )
+                val studentViewModel = remember { StudentViewModel() }
+                var currentScreen by remember { mutableStateOf<Screen>(Screen.List) }
+                var selectedStudentId by remember { mutableStateOf<Int?>(null) }
+
+                when (val screen = currentScreen) {
+                    is Screen.List -> {
+                        StudentListScreen(
+                            viewModel = studentViewModel,
+                            onAddStudent = { currentScreen = Screen.Add },
+                            onEditStudent = { id ->
+                                selectedStudentId = id
+                                currentScreen = Screen.Edit(id)
+                            }
+                        )
+                    }
+                    is Screen.Add -> {
+                        AddStudentScreen(
+                            viewModel = studentViewModel,
+                            onDone = { currentScreen = Screen.List }
+                        )
+                    }
+                    is Screen.Edit -> {
+                        EditStudentScreen(
+                            viewModel = studentViewModel,
+                            studentId = screen.id,
+                            onDone = { currentScreen = Screen.List }
+                        )
+                    }
                 }
             }
         }
     }
 }
 
-@Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
-    )
-}
-
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    Activty1Theme {
-        Greeting("Android")
-    }
+sealed class Screen {
+    object List : Screen()
+    object Add : Screen()
+    data class Edit(val id: Int) : Screen()
 }
